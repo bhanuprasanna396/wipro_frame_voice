@@ -1,0 +1,107 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  urlcolor=blue,
+  pdftitle={Framevoice Implementation and Evaluation},
+  pdfauthor={Framevoice Project}
+}
+
+\title{Framevoice: Real-Time Multimodal Voice Agent\\\large Implementation and Evaluation}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Framevoice is a browser-based voice assistant that processes microphone audio and selected webcam frames in a shared Gemini Live session. This report describes its streaming pipeline, visual frame filtering, audio playback and interruption handling, and a reproducible hosted benchmark. Across three benchmark sessions, the system produced six spoken answers. Median time to first audio was 750 ms and median interruption cancellation acknowledgment was 258 ms; therefore, the implementation did not meet the challenge targets of under 500 ms and under 150 ms, respectively. The report presents these results and the observed limitations without treating the targets as achieved.
+\end{abstract}
+
+\section{System Overview}
+Framevoice uses a Chrome client and a Node.js WebSocket server. The client captures microphone audio, samples the webcam, and plays streamed audio. The server maintains one WebSocket connection to the browser and a separate authenticated WebSocket connection to Gemini Live. Gemini performs visual reasoning and speech generation in the same session. The default model is \texttt{gemini-3.1-flash-live-preview}; the API key remains on the server.
+
+The implementation uses the free tier of the Google Gemini Developer API. Model availability and quota depend on the configured Google AI Studio project. See the \href{https://ai.google.dev/gemini-api/docs/live-guide}{Gemini Live documentation} and \href{https://ai.google.dev/gemini-api/docs/pricing}{Gemini API pricing}.
+
+\section{Implementation}
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.26\linewidth}X@{}}
+\toprule
+\textbf{Challenge phase} & \textbf{Implementation} \\
+\midrule
+Streaming ingestion and voice detection & A browser AudioWorklet produces 20 ms packets of 24 kHz mono PCM. In Automatic mode, the server forwards continuous audio to Gemini's voice detector. A local energy detector also identifies pauses. After roughly 320 ms of sustained quiet, the client can request an audio flush to help finalize a question. Click-to-talk supplies explicit start and end events. \\
+Dynamic visual buffering & The client samples the camera five times per second and compares a 24 $\times$ 16 thumbnail with the last forwarded image. It selects a frame when at least 2.5\% of thumbnail pixels change sufficiently, with a 400 ms minimum interval and a five-second refresh for static scenes. Selected frames are encoded as 640 $\times$ 360 JPEGs. Gemini uses sliding-window compression for session context. \\
+Streaming inference and speech & The server forwards Gemini audio chunks and transcript updates as they arrive. The browser schedules 24 kHz PCM playback with a 60 ms lead when starting or recovering from a gap. If a detected question receives no response for five seconds, Automatic mode can resend up to 15 seconds of buffered input once. A new question, incoming answer, or Stop cancels pending recovery. \\
+Interruption handling & In Automatic mode, Gemini detects overlapping user speech and signals an interruption. The browser stops scheduled audio and clears the playback queue. In Click-to-talk mode, the user starts the interruption explicitly. Turn identifiers keep replies and measurements associated with the appropriate turn. \\
+\bottomrule
+\end{tabularx}
+\caption{Implementation of the four challenge phases.}
+\end{table}
+
+\section{Benchmark Method}
+Three independent Automatic sessions ran against hosted Gemini. In each session, the browser displayed a red card and played the recorded question ``What color is the card?'' When first response audio arrived, the card changed to blue and the browser scheduled ``What changed?'' 650 ms later. Each run started a fresh session. The demo records the first run, including the model's uncertainty. See the \href{results/live-demo.webm}{demo video} and \href{results/live.json}{raw benchmark data}.
+
+Time to first audio byte (TTFAB) is measured from the scheduled end of the user recording to browser receipt of the first message containing response audio. It includes turn detection, transport, and model latency. The raw results also record when playback was scheduled. Interruption latency starts at the onset of the second recording. The browser timestamps receipt of Gemini's interruption acknowledgment and issuance of its own playback stop command. Physical speaker cutoff was not measured because it would require acoustic loopback.
+
+\section{Results}
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Hosted measurement} & \textbf{Samples} & \textbf{Median} & \textbf{p95} & \textbf{Target met} \\
+\midrule
+End of question to first audio & 6 of 6 & 750 ms & 7{,}033 ms & 0 of 6 under 500 ms \\
+Interruption onset to playback stop command & 2 of 3 & 258 ms & 272 ms & 0 of 2 within 150 ms \\
+Interruption onset to cancellation acknowledgment & 2 of 3 & 258 ms & 272 ms & 0 of 2 within 150 ms \\
+\bottomrule
+\end{tabular}
+\caption{Hosted latency results from the saved benchmark.}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}r r r X r@{}}
+\toprule
+\textbf{Run} & \textbf{First TTFAB} & \textbf{Follow-up TTFAB} & \textbf{Visual answers} & \textbf{Frames forwarded / sampled} \\
+\midrule
+1 & 1{,}600 ms & 668 ms & Expressed uncertainty on both turns & 2 / 33 \\
+2 & 621 ms & 832 ms & Identified red, then blue & 2 / 24 \\
+3 & 562 ms & 7{,}033 ms & Identified red, then blue after one retry & 3 / 60 \\
+\bottomrule
+\end{tabularx}
+\caption{Per-run benchmark summary.}
+\end{table}
+
+The frame filter forwarded 7 of 117 sampled frames (6.0\%). This measures the reduction in images sent to Gemini; token usage and compute savings were not measured directly. In runs 2 and 3 the model identified the current color on both turns. The scoring rule also required the answer to ``What changed?'' to describe the transition from red to blue. Both follow-ups named only blue, so 2 of 6 answers passed the strict transcript check.
+
+Run 3 produced both answers but no interruption timing sample. The interruption tables report observed samples rather than treating the missing sample as a successful measurement. The 7{,}033 ms follow-up includes the five-second retry wait. With six first-audio observations and two interruption observations, nearest-rank p95 is the maximum in each group.
+
+\section{Verification and Limitations}
+Unit and Chrome regression tests cover frame selection, speech boundaries, interruption handling, retries, session isolation, device cleanup, and microphone permission failures. Later regression tests also covered empty manual turns, new speech during a retry, buffered audio from an earlier reply, and recording failure. The hosted timings in this report come from the saved benchmark before those later fixes and were not remeasured during the documentation update.
+
+The three runs demonstrate live multimodal exchanges and the effect of frame filtering on a two-card scene. They do not establish broader visual accuracy, physical speaker cutoff latency, or repeatable performance under different network conditions. The saved benchmark's overall acceptance result is failed: the TTFAB and interruption targets were missed, and only 2 of 6 answers passed the strict transcript check.
+
+\section{Reproduction}
+The project requires Node.js 22 or later, npm, desktop Chrome, a microphone, a webcam, internet access, and a Gemini API key. From the project directory, install dependencies with \texttt{npm ci}. Set \texttt{GEMINI\_API\_KEY} in the environment and start the server with \texttt{npm start}. For local regression checks, run \texttt{npm test} and \texttt{npm run test:browser}. These browser tests use a local test service and do not consume Gemini quota.
+
+With the server running, reproduce the hosted benchmark in a second terminal with:
+\begin{verbatim}
+npm run bench -- --server http://127.0.0.1:8080 --runs 3 --video --out results/my-run
+\end{verbatim}
+The hosted benchmark consumes API quota. It may exit with a nonzero status when a latency target, interruption sample requirement, or visual-answer check fails. Setup details are in the \href{README.md}{README}.
+
+\end{document}

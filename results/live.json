@@ -1,0 +1,114 @@
+{
+  "mode": "live",
+  "requestedRuns": 3,
+  "runs": [
+    {
+      "mode": "live",
+      "inputRetries": 0,
+      "ttfabMs": [
+        1600.4416666428249,
+        668.1083333094912
+      ],
+      "playbackScheduledMs": [
+        1660.9416666428249,
+        728.2083333333327
+      ],
+      "playbackUnderruns": 3,
+      "stopMs": [
+        244.19999998807907
+      ],
+      "cancelMs": [
+        243.80000001192093
+      ],
+      "text": {
+        "1": "I can't tell. The image is just one color.",
+        "2": "Still not sure."
+      },
+      "flushOnPause": true,
+      "frames": {
+        "captured": 33,
+        "forwarded": 2
+      },
+      "status": "Benchmark complete"
+    },
+    {
+      "mode": "live",
+      "inputRetries": 0,
+      "ttfabMs": [
+        620.841666678587,
+        832.1083333690967
+      ],
+      "playbackScheduledMs": [
+        680.9416667024288,
+        892.4083333810173
+      ],
+      "playbackUnderruns": 5,
+      "stopMs": [
+        271.7000000476837
+      ],
+      "cancelMs": [
+        271.5
+      ],
+      "text": {
+        "1": "The squareis red.",
+        "2": "It's blue"
+      },
+      "flushOnPause": true,
+      "frames": {
+        "captured": 24,
+        "forwarded": 2
+      },
+      "status": "Benchmark complete"
+    },
+    {
+      "mode": "live",
+      "inputRetries": 1,
+      "ttfabMs": [
+        561.5416666666661,
+        7033.108333369097
+      ],
+      "playbackScheduledMs": [
+        622.9416667024288,
+        7093.908333381019
+      ],
+      "playbackUnderruns": 0,
+      "stopMs": [],
+      "cancelMs": [],
+      "text": {
+        "1": "It's red.",
+        "2": "That one is blue."
+      },
+      "flushOnPause": true,
+      "frames": {
+        "captured": 60,
+        "forwarded": 3
+      },
+      "status": "Benchmark complete"
+    }
+  ],
+  "ttfabMs": {
+    "samples": 6,
+    "median": 750.108333339294,
+    "p95": 7033.108333369097,
+    "withinTarget": 0
+  },
+  "stopMs": {
+    "samples": 2,
+    "median": 257.9500000178814,
+    "p95": 271.7000000476837,
+    "withinTarget": 0
+  },
+  "cancelMs": {
+    "samples": 2,
+    "median": 257.65000000596046,
+    "p95": 271.5,
+    "withinTarget": 0
+  },
+  "expectedTurns": 6,
+  "expectedInterruptions": 3,
+  "fixtureKeywordChecks": {
+    "passed": 2,
+    "total": 6
+  },
+  "passed": false
+}

@@ -1,0 +1,17 @@
+{
+  "name": "framevoice",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "bench": "node scripts/bench.js",
+    "test:browser": "node test/transport.js && node test/browser.js"
+  },
+  "dependencies": {
+    "ws": "8.19.0"
+  }
+}

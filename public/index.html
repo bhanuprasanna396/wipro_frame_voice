@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Framevoice · Streaming console</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><header><h1>Framevoice</h1><span id="status" role="status">Offline</span></header>
+<p>Real-time camera and voice session</p>
+<section class="controls"><label>Microphone <select id="micMode"><option value="auto">Automatic</option><option value="manual">Click to talk</option></select></label>
+<button id="talk" hidden>Begin question</button>
+<button id="start">Start session</button><button id="stop" disabled>Stop</button></section>
+<label id="inputInfo" hidden><span id="micName">Microphone input</span> <meter id="micLevel" min="0" max="1" value="0"></meter> <span id="micSignal" role="status"></span></label>
+<p id="hint">Live mode sends microphone audio and selected camera frames to Gemini Live.</p>
+<div class="grid"><section><h2>Camera</h2><div class="screen"><video muted playsinline></video><canvas id="scene" width="640" height="360" hidden></canvas></div></section>
+<section><h2>Session events</h2><ol id="log" aria-live="polite"></ol></section></div>
+<h2>Measurements</h2><div class="metrics"><div>Frames forwarded <strong id="frames">—</strong></div><div>First audio <strong id="latency">—</strong></div><div>Playback stop <strong id="cut">—</strong></div><div>Cancellation confirmed <strong id="ack">—</strong></div></div>
+<h2>Assistant transcript</h2><p id="transcript" aria-live="polite">—</p>
+</main><script type="module" src="/app.mjs"></script></body></html>
